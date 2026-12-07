@@ -18,7 +18,7 @@ h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:now
 h1 span{color:var(--mu);font-weight:400}
 #st{font-size:13px;color:var(--mu)}
 .views{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-.shows{display:flex;gap:4px;flex-wrap:wrap}.shows .del{margin-left:7px;opacity:.45;padding:0 2px}.shows .del:hover{opacity:1}#nyshow{border-style:dashed}#nyshow:disabled{opacity:.5}
+.shows{display:flex;gap:4px;flex-wrap:wrap}.shows .del{margin-left:7px;opacity:.6;padding:0 3px;border-radius:4px}.shows .del:hover{opacity:1;background:rgba(255,60,80,.35)}.shows .del:hover{opacity:1}#nyshow{border-style:dashed}#nyshow:disabled{opacity:.5}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:0 12px;min-height:38px;cursor:pointer;white-space:nowrap}
 button:hover{border-color:#3d3d50}
@@ -74,13 +74,13 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--ln);vertical
 .note{font-size:13px;color:var(--mu);margin:0}
 @media(max-width:820px){body{height:auto;overflow:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 58vh auto auto;grid-template-areas:"top" "view" "tl" "side"}aside{border-left:0;border-top:1px solid var(--ln);overflow:visible}.views{margin-left:0}.tabs{position:static}}
 </style></head><body>
-<header><h1>Glasannexet <span>· Exxet ljusshow</span></h1><div class="shows" role="group" aria-label="Show"><button data-show="shm">SHM · MSG 2011</button><button data-show="techno2">Techno · ny</button><span id="egna" style="display:contents"></span><button id="nyshow" type="button" title="Välj en låt: den analyseras (tempo, takt, delar) och en ny ljusshow byggs i samma rigg">+ Ny show från låt</button><input id="nyfil" type="file" accept="audio/*" hidden aria-label="Välj låt till ny show"></div><div class="shows" role="group" aria-label="Kubtyp"><button data-kub="kub" title="Färdiga LED-kuber (budgivningen)">LED-kub</button><button data-kub="trad" title="Kubram med LED-neon längs kanterna och en neonbokstav inuti">Trådkub</button><button data-kub="akryl" title="Egenbyggd opal akrylkub med LED-slinga och 8×8-pixelpanel">Akrylkub</button></div><span id="st">Startar…</span>
+<header><h1>Glasannexet <span>· Exxet ljusshow</span></h1><div class="shows" role="group" aria-label="Show"><button data-show="shm">SHM · MSG 2011<span class="del" data-del="shm" title="Ta bort showen">×</span></button><button data-show="techno2">Techno · ny<span class="del" data-del="techno2" title="Ta bort showen">×</span></button><span id="egna" style="display:contents"></span><button id="nyshow" type="button" title="Välj en låt: den analyseras (tempo, takt, delar) och en ny ljusshow byggs i samma rigg">+ Ny show från låt</button><input id="nyfil" type="file" accept="audio/*" hidden aria-label="Välj låt till ny show"><button id="aterstall" type="button" hidden title="Ta tillbaka shower du har tagit bort">Ta tillbaka borttagna</button></div><div class="shows" role="group" aria-label="Kubtyp"><button data-kub="kub" title="Färdiga LED-kuber (budgivningen)">LED-kub</button><button data-kub="trad" title="Kubram med LED-neon längs kanterna och en neonbokstav inuti">Trådkub</button><button data-kub="akryl" title="Egenbyggd opal akrylkub med LED-slinga och 8×8-pixelpanel">Akrylkub</button></div><span id="st">Startar…</span>
 <div class="views"><button data-view="publik" class="on">Längst bak</button><button data-view="scen">Från scenen</button><button data-view="ovan">Ovanifrån</button><button data-view="fri">Fri vy</button></div></header>
 <div id="view"><div id="msg">Laddar 3D-rummet…</div><button id="xr" hidden>Öppna i VR</button></div>
 <div id="tlw"><div class="bar">
 <button id="play" class="on">▶ Spela</button><button id="fromstart" title="Spela från början">⏮ Från början</button><span id="time">0:00.0</span>
 <button id="addc">+ Cue här</button><button id="upc">Spara ljuset i cue</button><button id="delc" class="danger">Ta bort cue</button>
-<label class="file" style="display:inline-flex"><button tabindex="-1" type="button">Ladda låt</button><input id="song" type="file" accept="audio/*" aria-label="Ladda låt"></label><span id="songn">Ingen låt</span>
+<label class="file" style="display:inline-flex"><button tabindex="-1" type="button">Ladda låt</button><input id="song" type="file" accept="audio/*" aria-label="Ladda låt"></label><span id="songn">Ingen låt</span><button id="tabortlat" type="button" title="Ta bort låten från den här showen (ljuset blir kvar)">Ta bort låt</button>
 <span style="margin-left:auto" class="btns"><button id="zo" aria-label="Zooma ut tidslinjen">−</button><button id="zi" aria-label="Zooma in tidslinjen">+</button></span>
 </div><div id="tl"><div id="tli"><canvas id="tlc"></canvas><div id="ph"></div></div></div></div>
 <aside><div class="tabs"><button data-tab="fix" class="on">Armaturer</button><button data-tab="cues">Cues</button><button data-tab="room">Rummet</button><button data-tab="list">Rigglista</button></div><div id="pn"></div></aside>
@@ -122,7 +122,9 @@ const SHOWS={shm:{doc:'shows/glasannexet',ls:LS,rv:11},techno2:{doc:'shows/glasa
 let EGNA=[];try{EGNA=JSON.parse(localStorage.getItem('exxet-egna')||'[]').filter(e=>e&&/^u[a-z0-9]{4,14}$/.test(e.k)).slice(0,40)}catch(e){EGNA=[]}
 function regEgna(){for(const k of Object.keys(SHOWS))if(SHOWS[k].egen&&!EGNA.some(e=>e.k===k))delete SHOWS[k];for(const e of EGNA)SHOWS[e.k]={doc:'shows/glasannexet-'+e.k,ls:LS+'-'+e.k,rv:1,egen:true,namn:e.n,fil:e.f}}
 regEgna();
+let DOLDA=[];try{DOLDA=JSON.parse(localStorage.getItem('exxet-dolda')||'[]').filter(k=>k==='shm'||k==='techno2')}catch(e){DOLDA=[]}
 let SHOW='shm';try{const k=localStorage.getItem('exxet-vald-show');if(SHOWS[k])SHOW=k}catch(e){}
+if(DOLDA.includes(SHOW)){const v=Object.keys(SHOWS).find(k=>!DOLDA.includes(k));if(v)SHOW=v}
 let KUBSTIL='kub';try{const k=localStorage.getItem('exxet-kubstil');if(k==='trad'||k==='akryl')KUBSTIL=k}catch(e){}
 const LSK=()=>SHOWS[SHOW].ls;
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -141,7 +143,7 @@ function clean(o){
  if(Array.isArray(o.cues)&&Array.isArray(o.fixtures))for(const c of o.cues)if(c&&typeof c.S==='string'){const sv={};
   for(const p of c.S.split(';')){if(!p)continue;const a=p.split(','),f=o.fixtures[+a[0]];if(!f||!f.id)continue;sv[f.id]={color:'#'+a[1],int:+a[2],pat:+a[3]||0,pan:+a[4]||0,tilt:+a[5]||0,angle:a[6]!==undefined?+a[6]:20}}c.states=sv}
  const b=blank();b.room=cleanRoom(o.room);
- b.haze=num(o.haze,.6,0,1);b.bpm=num(o.bpm,128,40,220);b.dur=num(o.dur,180,10,1800);b.song=String(o.song||'').slice(0,120);b.beat0=num(o.beat0,0,0,10);
+ b.haze=num(o.haze,.6,0,1);b.bpm=num(o.bpm,128,40,220);b.dur=num(o.dur,180,10,1800);b.song=String(o.song||'').slice(0,120);b.beat0=num(o.beat0,0,0,10);if(o.ingenLat)b.ingenLat=1;
  const ids=new Set();
  b.fixtures=(Array.isArray(o.fixtures)?o.fixtures:[]).slice(0,300).filter(f=>f&&TY[f.type]).map(f=>{let id=String(f.id||'').replace(/[^\w-]/g,'').slice(0,24)||uid();if(ids.has(id))id=uid();ids.add(id);const t=TY[f.type];
   return{id,type:f.type,name:String(f.name||t.n).slice(0,60),x:num(f.x,0,-100,100),y:num(f.y,3,0,30),z:num(f.z,0,-100,100),pan:num(f.pan,0,-360,360),tilt:num(f.tilt,0,-180,180),color:hex(f.color,t.c),int:num(f.int,1,0,1),angle:num(f.angle,t.a||1,.5,120),len:num(f.len,8,.2,40),sag:num(f.sag,.8,0,4),pat:Math.round(num(f.pat,0,0,4)),form:Math.round(num(f.form,0,0,2)),bokst:f.bokst&&LET.includes(String(f.bokst).toUpperCase().slice(0,1))?String(f.bokst).toUpperCase().slice(0,1):''}});
@@ -908,15 +910,15 @@ $('#zo').onclick=()=>{pps=Math.max(2,pps/1.5);drawTL();followPH()};
 $('#play').onclick=()=>setPlay(!playing);
 $('#fromstart').onclick=()=>{seek(0);if(!playing)setPlay(true)};
 $('#addc').onclick=addCue;$('#upc').onclick=updCue;$('#delc').onclick=delCue;
-const songLabel=()=>{$('#songn').textContent=audio.src?show.song:show.song?show.song+' (ladda den igen här)':'Ingen låt'};
-async function useSong(file,name,mine){if(audio.src)URL.revokeObjectURL(audio.src);audio.src=URL.createObjectURL(file);show.song=name.slice(0,120);songLabel();if(mine)flash('Låten är laddad');
+const songLabel=()=>{$('#songn').textContent=audio.src?show.song:show.song&&!show.ingenLat?show.song+' (ladda den igen här)':'Ingen låt';$('#tabortlat').hidden=!audio.src&&(!show.song||show.ingenLat)};
+async function useSong(file,name,mine){if(audio.src)URL.revokeObjectURL(audio.src);delete show.ingenLat;audio.src=URL.createObjectURL(file);show.song=name.slice(0,120);songLabel();if(mine)flash('Låten är laddad');
  try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),buf=await ac.decodeAudioData(await file.arrayBuffer()),ch=buf.getChannelData(0),N=Math.min(8000,Math.ceil(buf.duration*25)),step=Math.max(1,Math.floor(ch.length/N));
   peaks=new Float32Array(N);for(let i=0;i<N;i++){let m=0;for(let j=i*step,e2=Math.min(ch.length,j+step);j<e2;j+=4){const a=Math.abs(ch[j]);if(a>m)m=a}peaks[i]=m}
   peakDur=buf.duration;if(buf.duration>show.dur)show.dur=Math.ceil(buf.duration);ac.close();}catch(err){}drawTL();if(mine)changed()}
 $('#song').addEventListener('change',e=>{const file=e.target.files[0];if(file){useSong(file,file.name,true);if(SHOWS[SHOW]&&SHOWS[SHOW].egen&&window.IDB)IDB.put(SHOW,file).catch(()=>{})}});
 /* the show's own song ships with the page, so Play has music on every device */
 const SONG='shm-msg-intro.mp3';
-function builtinSong(){if(audio.src||builtinSong.tried===(show.song||SONG))return;const nm=show.song||SONG,k=SHOW;builtinSong.tried=nm;
+function builtinSong(){if(audio.src||show.ingenLat||builtinSong.tried===(show.song||SONG))return;const nm=show.song||SONG,k=SHOW;builtinSong.tried=nm;
  const web=()=>fetch('musik/'+encodeURIComponent(nm)).then(r=>r.ok?r.blob():null).then(b=>{if(b&&!audio.src&&SHOW===k)useSong(b,nm,false)}).catch(()=>{});
  if(SHOWS[k]&&SHOWS[k].egen&&window.IDB)IDB.get(k).then(b=>{if(b&&!audio.src&&SHOW===k)useSong(b,nm,false);else web()}).catch(web);else web()}
 
@@ -1085,7 +1087,7 @@ async function switchShow(k){if(!SHOWS[k]||k===SHOW)return;if(playing)setPlay(fa
  try{const j=localStorage.getItem(LSK());show=j?clean(JSON.parse(j)):demo()}catch(e){show=demo()}
  selId=null;selCueId=null;T=0;buildRoom();buildFixtures();loadAt(0);movePH();renderPanel();drawTL();songLabel();showTabs();builtinSong();
  if(DB){st('Byter show…');connect()}else st('Sparas i den här webbläsaren')}
-function showTabs(){document.querySelectorAll('[data-show]').forEach(b=>b.classList.toggle('on',b.dataset.show===SHOW));document.querySelectorAll('[data-kub]').forEach(b=>b.classList.toggle('on',b.dataset.kub===KUBSTIL))}
+function showTabs(){document.querySelectorAll('[data-show]').forEach(b=>{b.classList.toggle('on',b.dataset.show===SHOW);b.hidden=DOLDA.includes(b.dataset.show)});{const a=document.getElementById('aterstall');if(a)a.hidden=!DOLDA.length}document.querySelectorAll('[data-kub]').forEach(b=>b.classList.toggle('on',b.dataset.kub===KUBSTIL))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kub]');if(!b||b.dataset.kub===KUBSTIL)return;KUBSTIL=b.dataset.kub;try{localStorage.setItem('exxet-kubstil',KUBSTIL)}catch(er){}buildFixtures();showTabs();
  const m=$('#msg');if(m){m.textContent={kub:'LED-kuber (budgivningen)',trad:'Trådkuber: ram av LED-neon, neonbokstav inuti',akryl:'Akrylkuber: egenbyggda, LED-slinga + 8×8-pixelpanel'}[KUBSTIL];clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',3500)}});
 document.querySelector('.shows').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(b)switchShow(b.dataset.show)});
@@ -1119,12 +1121,22 @@ const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=
  const tx=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('l',m),q=fn(t.objectStore('l'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
  return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
 let egnaRef=null;
-function sparaEgna(){try{localStorage.setItem('exxet-egna',JSON.stringify(EGNA))}catch(e){}if(egnaRef)egnaRef.set({list:EGNA,at:Date.now()}).catch(()=>{})}
+function sparaEgna(){try{localStorage.setItem('exxet-egna',JSON.stringify(EGNA));localStorage.setItem('exxet-dolda',JSON.stringify(DOLDA))}catch(e){}if(egnaRef)egnaRef.set({list:EGNA,dolda:DOLDA,at:Date.now()}).catch(()=>{})}
 function renderEgna(){$('#egna').innerHTML=EGNA.map(e=>`<button data-show="${e.k}" title="${esc(e.f||e.n)}">♪ ${esc(e.n)}<span class="del" data-del="${e.k}" title="Ta bort showen">×</span></button>`).join('');showTabs()}
-$('#egna').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(!d)return;e.stopPropagation();const k=d.dataset.del,x=EGNA.find(q=>q.k===k);if(!x)return;
- if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent=' ta bort?';setTimeout(renderEgna,3000);return}
- if(SHOW===k)await switchShow('shm');EGNA=EGNA.filter(q=>q.k!==k);sparaEgna();regEgna();renderEgna();
- try{localStorage.removeItem(LS+'-'+k)}catch(er){}IDB.del(k).catch(()=>{});flash('Showen «'+x.n+'» är borttagen')});
+const synliga=()=>Object.keys(SHOWS).filter(k=>!DOLDA.includes(k));
+const nollstallDel=()=>document.querySelectorAll('.shows .del[data-sure]').forEach(d=>{delete d.dataset.sure;d.textContent='×'});
+document.querySelector('.shows').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(!d)return;e.stopPropagation();e.preventDefault();const k=d.dataset.del;
+ if(!SHOWS[k])return;if(synliga().length<=1){flash('Minst en show måste finnas kvar');return}
+ if(d.dataset.sure!=='1'){nollstallDel();d.dataset.sure='1';d.textContent=' ta bort?';clearTimeout(d._t);d._t=setTimeout(nollstallDel,3000);return}
+ const egen=SHOWS[k].egen,namn=egen?SHOWS[k].namn:d.parentNode.firstChild.textContent;
+ if(SHOW===k)await switchShow(synliga().find(q=>q!==k));
+ if(egen){EGNA=EGNA.filter(q=>q.k!==k);regEgna();try{localStorage.removeItem(LS+'-'+k)}catch(er){}IDB.del(k).catch(()=>{})}
+ else DOLDA.push(k);
+ sparaEgna();renderEgna();flash('Showen «'+namn+'» är borttagen'+(egen?'':' · «Ta tillbaka borttagna» hämtar den igen'))},true);
+$('#aterstall').onclick=()=>{DOLDA=[];sparaEgna();showTabs();flash('De borttagna showerna är tillbaka')};
+$('#tabortlat').onclick=async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Säker? Tryck igen';clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.sure;b.textContent='Ta bort låt'},3000);return}
+ delete b.dataset.sure;b.textContent='Ta bort låt';if(playing)setPlay(false);audio.pause();if(audio.src){try{URL.revokeObjectURL(audio.src)}catch(er){}audio.removeAttribute('src');audio.load()}
+ peaks=null;peakDur=0;const nm=show.song;show.song='';show.ingenLat=1;if(SHOWS[SHOW].egen)IDB.del(SHOW).catch(()=>{});songLabel();drawTL();changed();flash('Låten'+(nm?' «'+nm+'»':'')+' är borttagen · ljuset är kvar, «Ladda låt» lägger in en ny')};
 $('#nyshow').onclick=()=>$('#nyfil').click();
 $('#nyfil').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(playing)setPlay(false);
  const m=$('#msg'),say=t=>{clearTimeout(msgT);m.textContent=t};$('#nyshow').disabled=true;
@@ -1141,7 +1153,8 @@ $('#nyfil').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
 function egnaSync(){if(!DB)return;try{egnaRef=DB.doc('shows/egna');egnaRef.onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;
  if(!s.exists){if(!s.metadata.fromCache&&EGNA.length)sparaEgna();return}
  const l=s.data()&&s.data().list;if(!Array.isArray(l))return;EGNA=l.filter(e=>e&&/^u[a-z0-9]{4,14}$/.test(e.k)).slice(0,40).map(e=>({k:e.k,n:String(e.n||'Egen låt').slice(0,28),f:String(e.f||'').slice(0,120)}));
- try{localStorage.setItem('exxet-egna',JSON.stringify(EGNA))}catch(e){}
+ const dl=s.data().dolda;if(Array.isArray(dl))DOLDA=dl.filter(k=>k==='shm'||k==='techno2');
+ try{localStorage.setItem('exxet-egna',JSON.stringify(EGNA));localStorage.setItem('exxet-dolda',JSON.stringify(DOLDA))}catch(e){}
  if(SHOWS[SHOW]&&SHOWS[SHOW].egen&&!EGNA.some(e=>e.k===SHOW)){switchShow('shm').then(()=>{regEgna();renderEgna()});return}regEgna();renderEgna()},()=>{})}catch(e){}}
 renderEgna();
 window.IDB=IDB;
