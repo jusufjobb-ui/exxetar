@@ -1047,7 +1047,7 @@ function setView(v){const R=show.room,{L,W,H}=R;let p,t;
  tw={p0:cam.position.clone(),t0:orbit.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now()};
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v))}
 document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
-const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R3.setSize(w,h,false);if(comp){comp.setPixelRatio(R3.getPixelRatio());comp.setSize(w,h)}cam.aspect=w/h;cam.updateProjectionMatrix();drawTL()});ro.observe(view);
+const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R3.setSize(w,h,false);if(comp){comp.setPixelRatio(R3.getPixelRatio());comp.setSize(w,h)}cam.aspect=w/h;cam.fov=Math.min(100,Math.max(55,2*Math.atan(Math.tan(37.5*Math.PI/180)/cam.aspect)*180/Math.PI));cam.updateProjectionMatrix();drawTL()});ro.observe(view);
 
 /* ---------- saving ---------- */
 let saveT=0,writing=false,again=false,lastJ='',ref=null;
@@ -1182,12 +1182,16 @@ body.kund #msg:empty{opacity:0}
 #kb #kny:disabled{opacity:.5;cursor:default}
 #kb #kfs{padding:9px 12px;background:none;opacity:.75}
 #kl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-@media(max-width:600px){#kb{border-radius:22px;bottom:12px}#kb button{padding:8px 12px;font-size:14px}}
+#kb .kort{display:none}
+@media(max-width:600px){#kb{flex-wrap:nowrap;gap:6px;padding:5px;bottom:max(10px,env(safe-area-inset-bottom));width:calc(100vw - 20px);max-width:none;justify-content:flex-start}
+#kb button{padding:7px 11px;font-size:13px}#kb #kp{width:38px;height:38px;flex:none;font-size:15px}
+#kl{flex:1 1 auto;min-width:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 88%,transparent)}#kl::-webkit-scrollbar{display:none}
+#kb #kny,#kb #kfs{flex:none}#kb #kfs{padding:7px 6px}#kb .lang{display:none}#kb .kort{display:inline}}
 </style>
 <div id="kb" role="toolbar" aria-label="Ljusshow">
 <button id="kp" type="button" aria-label="Spela">▶</button>
 <div id="kl" role="group" aria-label="Låt"></div>
-<button id="kny" type="button">+ Lägg till låt</button>
+<button id="kny" type="button" aria-label="Lägg till låt"><span class="lang">+ Lägg till låt</span><span class="kort">+ Låt</span></button>
 <button id="kfs" type="button" aria-label="Helskärm" title="Helskärm">⛶</button>
 </div>
 <script>
