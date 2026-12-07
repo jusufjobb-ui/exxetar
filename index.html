@@ -125,6 +125,8 @@ regEgna();
 let DOLDA=[];try{DOLDA=JSON.parse(localStorage.getItem('exxet-dolda')||'[]').filter(k=>k==='shm'||k==='techno2'||k==='carlsberg')}catch(e){DOLDA=[]}
 let SHOW='shm';try{const k=localStorage.getItem('exxet-vald-show');if(SHOWS[k])SHOW=k}catch(e){}
 if(DOLDA.includes(SHOW)){const v=Object.keys(SHOWS).find(k=>!DOLDA.includes(k));if(v)SHOW=v}
+/* kundsidan: Carlsberg är förvald, SHM visas inte */
+if(document.body.classList.contains('kund')){DOLDA=DOLDA.filter(k=>k!=='carlsberg');if(!DOLDA.includes('shm'))DOLDA.push('shm');SHOW='carlsberg'}
 let KUBSTIL='kub';try{const k=localStorage.getItem('exxet-kubstil');if(k==='trad'||k==='akryl')KUBSTIL=k}catch(e){}
 const LSK=()=>SHOWS[SHOW].ls;
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1244,7 +1246,7 @@ body.kund #msg:empty{opacity:0}
  addEventListener('keydown',e=>{if(e.key==='Delete'||e.key==='Backspace')e.stopImmediatePropagation()},true);
  let sist='';function synk(){kv.style.bottom=Math.round(innerHeight-kb.getBoundingClientRect().top+8)+'px';const spelar=play.textContent.includes('Paus');kp.textContent=spelar?'❚❚':'▶';kp.setAttribute('aria-label',spelar?'Paus':'Spela');
   kny.disabled=q('#nyshow').disabled;
-  const flikar=[...document.querySelectorAll('header [data-show]')].filter(b=>!b.hidden);
+  const flikar=[...document.querySelectorAll('header [data-show]')].filter(b=>!b.hidden).sort((a,b)=>(b.dataset.show==='carlsberg')-(a.dataset.show==='carlsberg'));
   const nu=flikar.map(b=>b.dataset.show+'|'+namn(b)+'|'+b.classList.contains('on')).join(',');
   if(nu!==sist){sist=nu;kl.innerHTML='';for(const b of flikar){const k=document.createElement('button');k.type='button';k.dataset.k=b.dataset.show;k.textContent=namn(b);if(b.classList.contains('on')){k.className='on';k.setAttribute('aria-pressed','true')}kl.appendChild(k)}const a=kl.querySelector('.on');if(a)kl.scrollLeft=Math.max(0,a.offsetLeft-kl.offsetLeft-(kl.clientWidth-a.offsetWidth)/2)}}
  setInterval(synk,300);synk();
