@@ -74,7 +74,7 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--ln);vertical
 .note{font-size:13px;color:var(--mu);margin:0}
 @media(max-width:820px){body{height:auto;overflow:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 58vh auto auto;grid-template-areas:"top" "view" "tl" "side"}aside{border-left:0;border-top:1px solid var(--ln);overflow:visible}.views{margin-left:0}.tabs{position:static}}
 </style></head><body>
-<header><h1>Glasannexet <span>· Exxet ljusshow</span></h1><div class="shows" role="group" aria-label="Show"><button data-show="shm">SHM · MSG 2011</button><button data-show="techno">Techno · förra</button><button data-show="techno2">Techno · ny</button><span id="egna" style="display:contents"></span><button id="nyshow" type="button" title="Välj en låt: den analyseras (tempo, takt, delar) och en ny ljusshow byggs i samma rigg">+ Ny show från låt</button><input id="nyfil" type="file" accept="audio/*" hidden aria-label="Välj låt till ny show"></div><div class="shows" role="group" aria-label="Kubtyp"><button data-kub="kub" title="Färdiga LED-kuber (budgivningen)">LED-kub</button><button data-kub="trad" title="Kubram med LED-neon längs kanterna och en neonbokstav inuti">Trådkub</button><button data-kub="akryl" title="Egenbyggd opal akrylkub med LED-slinga och 8×8-pixelpanel">Akrylkub</button></div><span id="st">Startar…</span>
+<header><h1>Glasannexet <span>· Exxet ljusshow</span></h1><div class="shows" role="group" aria-label="Show"><button data-show="shm">SHM · MSG 2011</button><button data-show="techno2">Techno · ny</button><span id="egna" style="display:contents"></span><button id="nyshow" type="button" title="Välj en låt: den analyseras (tempo, takt, delar) och en ny ljusshow byggs i samma rigg">+ Ny show från låt</button><input id="nyfil" type="file" accept="audio/*" hidden aria-label="Välj låt till ny show"></div><div class="shows" role="group" aria-label="Kubtyp"><button data-kub="kub" title="Färdiga LED-kuber (budgivningen)">LED-kub</button><button data-kub="trad" title="Kubram med LED-neon längs kanterna och en neonbokstav inuti">Trådkub</button><button data-kub="akryl" title="Egenbyggd opal akrylkub med LED-slinga och 8×8-pixelpanel">Akrylkub</button></div><span id="st">Startar…</span>
 <div class="views"><button data-view="publik" class="on">Längst bak</button><button data-view="scen">Från scenen</button><button data-view="ovan">Ovanifrån</button><button data-view="fri">Fri vy</button></div></header>
 <div id="view"><div id="msg">Laddar 3D-rummet…</div><button id="xr" hidden>Öppna i VR</button></div>
 <div id="tlw"><div class="bar">
@@ -118,7 +118,7 @@ const SPD=[[.25,'¼'],[.5,'½'],[1,'1×'],[2,'2×'],[4,'4×']];
 const SW=['#ffffff','#ffd9a8','#ff3b30','#ff8a00','#ffe600','#2bff6a','#00e5ff','#3a7bff','#7a3bff','#ff4fa0'];
 const LS='exxet-glasannexet-v1';
 /* every tab is its own show: own rig copy, song, cues, saved in its own document */
-const SHOWS={shm:{doc:'shows/glasannexet',ls:LS,rv:11},techno:{doc:'shows/glasannexet-techno',ls:LS+'-techno',rv:5},techno2:{doc:'shows/glasannexet-techno2',ls:LS+'-techno2',rv:3}};
+const SHOWS={shm:{doc:'shows/glasannexet',ls:LS,rv:11},techno2:{doc:'shows/glasannexet-techno2',ls:LS+'-techno2',rv:3}};
 let EGNA=[];try{EGNA=JSON.parse(localStorage.getItem('exxet-egna')||'[]').filter(e=>e&&/^u[a-z0-9]{4,14}$/.test(e.k)).slice(0,40)}catch(e){EGNA=[]}
 function regEgna(){for(const k of Object.keys(SHOWS))if(SHOWS[k].egen&&!EGNA.some(e=>e.k===k))delete SHOWS[k];for(const e of EGNA)SHOWS[e.k]={doc:'shows/glasannexet-'+e.k,ls:LS+'-'+e.k,rv:1,egen:true,namn:e.n,fil:e.f}}
 regEgna();
@@ -149,7 +149,7 @@ function clean(o){
   for(const k of Object.keys(s)){if(!ids.has(k))continue;const v=s[k]||{};states[k]={pan:num(v.pan,0,-360,360),tilt:num(v.tilt,0,-180,180),color:hex(v.color,'#ffffff'),int:num(v.int,0,0,1),angle:num(v.angle,20,.5,120),pat:Math.round(num(v.pat,0,0,4))}}
   return{id:String(c.id||'').replace(/[^\w-]/g,'').slice(0,24)||uid(),t:num(c.t,0,0,1800),name:String(c.name||'Cue').slice(0,60),fade:num(c.fade,2,0,60),eff:effC(e),eff2:effC(c.eff2),states}}).sort((a,b)=>a.t-b.t);
  return b}
-function demo(){return SHOWS[SHOW]&&SHOWS[SHOW].egen?demoEgen():SHOW==='techno2'?demoTechno2():SHOW==='techno'?demoTechno():demoShm()}
+function demo(){return SHOWS[SHOW]&&SHOWS[SHOW].egen?demoEgen():SHOW==='techno2'?demoTechno2():demoShm()}
 function demoEgen(){const s=demoShm();s.cues=[];s.song=SHOWS[SHOW].fil||'';s.bpm=128;s.beat0=0;s.dur=240;
  s.cues.push({id:uid(),t:0,name:'Mörker',fade:0,eff:{type:'none',target:'alla',speed:1},eff2:{type:'none',target:'alla',speed:1},states:{}});return s}
 function demoShm(){
@@ -289,129 +289,6 @@ function demoShm(){
  cue(bt(156),'Sista smällen · röd våg',0,E('vag','tube',4),tub(()=>RED),E('kick','alla',1));
  cue(bt(160),'Uttoning · EXXET',4,ORD,st([DJ,DRED,.25]));
  cue(182.2,'Slut',.6,{},()=>{});
- return s}
-function demoTechno(){
- /* same rig as the SHM tab, new song and cues */
- const s=demoShm(),R=s.room,{L}=R;s.cues=[];
- /* Låten: Enrico Sangiuliano – X-Pollination (Original Mix), 8:12, exakt 126,00 BPM, första kicken 0,63 s.
-    Intro 0–61 s · groove 62 s · uppbyggnad 90 s · DROP 1 122,5 s (synten ropar och svarar från 153 s) ·
-    tystnad 183,5 s · mörkt filtrerat 198,7 s · minutlång stegring 229 s · DROP 2 290,2 s (slagverket växer 326 s) ·
-    avbrott 351 s · DROP 3 366,3 s (handklapp på 2 och 4, topp 397–412 s) · nedtrappning 412 s · outro 444 s · slut 488 s.
-    Ljuset trappas upp i fem nivåer: vitt/isblått → rött → djuprött filter → blått/vitt/rött → allt. */
- s.bpm=126;s.dur=492;s.song='x-pollination.mp3';
- /* takt 1 = första kicken 0,149 s (uppmätt igen 7 dec med analysen i sidan: droppen kommer 122,05 s; 0,63 s var ett slag för sent) */
- const B=60/126,O=.149,bt=k=>Math.round((O+k*B)*1000)/1000,br=k=>bt(4*k);
- const x0=-L/2+R.stageD,zone=f=>Math.max(0,Math.min(3,Math.floor((f.x-x0)/(L-R.stageD)*4)));
- const snap=fn=>{const o={};for(const f of s.fixtures){if(f.type==='truss')continue;const v={pan:f.pan,tilt:f.tilt,color:f.color,int:0,angle:f.angle,pat:f.pat};fn(f,v);o[f.id]=v}return o};
- const cue=(t,name,fade,eff,fn,eff2)=>s.cues.push({id:uid(),t,name,fade,eff:Object.assign({type:'none',target:'alla',speed:1},eff),eff2:Object.assign({type:'none',target:'alla',speed:1},eff2),states:snap(fn)});
- const E=(type,target,speed)=>({type,target,speed}),ORD=E('ord','cube',1),NO={};
- const T_=f=>f.type==='tube',DJ=f=>f.name.startsWith('Bakom DJ'),FAN=f=>f.name.startsWith('Från DJ'),SL=f=>f.name.startsWith('Slinga'),
-  BG=f=>f.name.startsWith('Båge'),RN=f=>f.name.startsWith('Rakt ner'),TU=T_,CU=f=>f.type==='cube',ALL=()=>true;
- const CS=s.fixtures.filter(CU).sort((p,q)=>q.x-p.x),C=(...ix)=>f=>CU(f)&&ix.includes(CS.indexOf(f));
- const st=(...p)=>(f,v)=>{for(const[sel,col,i]of p)if(sel(f)){v.int=i;v.color=col;v.pat=0}};
- const hit=(t,name,on,dec,after,e)=>{cue(t,name,0,e||NO,on);cue(Math.round((t+.08)*1000)/1000,'·',dec,e||NO,after)};
- /* Varje cue ligger på takt 1 där låten själv byter (uppmätt takt för takt, scratchpad entre.py):
-    kick+bas+hi-hats från första takten · ny synt takt 16 (riser 15) · basen ur 28–31 · groove 32 · synten växer 36 ·
-    uppbyggnad 48 (basen sjunker, kicken borta 59) · DROP 64 · fill 79 · synt-riff 80–95 (spelar takt 4k och 4k+1) ·
-    tystnad 96 (synt-stötar 97, 101) · mörkt filter 104 (synt 108, 112, 116; riser 118) · stegring 120 (hi-hats 132, basen sjunker 136,
-    synten lyfter 140, kicken försvinner 144–150) · DROP 2 152 (synt 156, riff från 164, slagverk 168) · fill 183 · avbrott 184 ·
-    DROP 3 192 (synt-stöt var 4:e takt 196–220) · synten slutar 224 · outro 241 · slut 256. */
- const WHITE='#ffffff',ICE='#a8d8ff',BLUE='#1c2cff',RED='#ff1020',DRED='#a0000a';
- const zz=(a,b,ci,cc)=>(f,v)=>{v.pat=0;if(T_(f)){v.int=1;v.color=zone(f)%2?a:b}else{v.int=ci;v.color=cc||WHITE}};
- const ALLW=st([ALL,WHITE,1]),BLACK=()=>{},K=E('kick','tube',1),bar=4*B;
-
- /* INTRO – kick, bas och hi-hats är med från första takten */
- cue(0,'Mörker',0,NO,BLACK);
- cue(br(0),'Kick · DJ-väggen, bas · raka slangar',.3,K,st([DJ,WHITE,.35],[RN,ICE,.25]));
- cue(br(8),'EXXET',0,K,st([DJ,WHITE,.35],[RN,ICE,.25]),ORD);
- cue(br(15),'Riser · slingorna stiger',bar,E('puls','tube',2),st([DJ,WHITE,.45],[RN,ICE,.3],[SL,WHITE,.35]));
- cue(br(16),'Ny synt · solfjädern',0,K,st([DJ,WHITE,.45],[RN,ICE,.3],[FAN,ICE,.45]),E('vag','tube',.5));
- cue(br(24),'EXXET',0,K,st([DJ,WHITE,.45],[RN,ICE,.3],[FAN,ICE,.45]),ORD);
- cue(br(28),'Basen ur · hi-hats gnistrar',0,E('gnist','tube',1),st([SL,WHITE,.5],[FAN,ICE,.3],[DJ,WHITE,.25]));
- cue(br(31),'Fill · riser',bar,E('puls','tube',4),st([SL,WHITE,.7],[BG,ICE,.5],[DJ,WHITE,.6]));
- cue(br(32),'Groove · basen tillbaka',0,E('kick','alla',1),st([DJ,WHITE,.8],[FAN,ICE,.55],[RN,WHITE,.4],[CU,ICE,.3]),ORD);
- cue(br(36),'Synten växer · bågarna',2*bar,K,st([DJ,WHITE,.8],[FAN,ICE,.6],[RN,WHITE,.4],[BG,ICE,.6],[CU,ICE,.3]),E('vag','tube',1));
- cue(br(40),'EXXET',0,K,st([DJ,WHITE,.8],[FAN,ICE,.6],[RN,WHITE,.4],[BG,ICE,.6],[CU,ICE,.3]),ORD);
-
- /* UPPBYGGNAD 1 – takt 48: basen sjunker, hi-hats ur; kicken borta från 59 */
- cue(br(48),'Uppbyggnad · basen sjunker',2*bar,E('puls','tube',.5),st([DJ,ICE,.55],[RN,ICE,.25],[FAN,ICE,.5],[BG,ICE,.5]));
- cue(br(52),'Uppbyggnad 2/4',bar,E('puls','tube',1),st([DJ,ICE,.6],[FAN,ICE,.6],[BG,ICE,.6],[SL,ICE,.3]));
- cue(br(56),'Uppbyggnad 3/4',bar,E('puls','tube',2),st([DJ,WHITE,.7],[FAN,WHITE,.7],[BG,WHITE,.6],[SL,ICE,.45],[CU,WHITE,.4]));
- cue(br(60),'Uppbyggnad 4/4 · kicken borta',bar,E('puls','tube',4),st([TU,WHITE,.85],[CU,WHITE,.6]));
- cue(br(62),'Spänning · kuberna',0,E('strobe','cube',1),st([TU,WHITE,.5],[CU,WHITE,1]));
- cue(br(63),'Strobe',0,E('strobe','alla',2),ALLW);
- cue(bt(255),'Andas in',0,NO,BLACK);
-
- /* DROP 1 */
- cue(br(64),'DROP 1 · vit smäll',0,E('strobe','alla',4),ALLW);
- cue(bt(257),'Röd kick + våg',0,E('kick','alla',1),zz(RED,RED,.5),E('vag','tube',2));
- cue(br(72),'Rött/vitt växlar + EXXET',0,E('alt','alla',1),zz(WHITE,RED,.6),ORD);
- cue(br(79),'Fill · hi-hats ur',0,E('chase','tube',4),st([TU,RED,.9],[CU,WHITE,.5]));
- for(let b=80;b<=94;b+=2){const riff=b%4===0;
-  if(riff)cue(br(b),'Synt-riffet · solfjädern och bågarna',0,E('kick','alla',1),st([FAN,ICE,1],[BG,ICE,.8],[DJ,WHITE,.8],[CU,WHITE,.4]),E('vag','tube',2));
-  else cue(br(b),'Mellan riffen · rött',0,E('kick','alla',1),st([SL,RED,.9],[RN,RED,.8],[DJ,RED,.8]),b===86||b===94?ORD:NO)}
-
- /* TYSTNAD – bara synt-stötarna */
- cue(br(96),'Tystnad · EXXET',.6,ORD,BLACK);
- cue(br(97),'Synt-stöt',0,ORD,st([FAN,ICE,.6]));
- cue(br(97)+.1,'·',1.6,ORD,BLACK);
- cue(br(101),'Synt-stöt',0,ORD,st([FAN,ICE,.7],[CU,ICE,.4]));
- cue(br(101)+.1,'·',1.8,ORD,BLACK);
- cue(br(103),'Basen kryper in',bar,ORD,st([DJ,DRED,.4]));
-
- /* MÖRKT FILTER – synten kommer in takt 108, 112, 116 */
- cue(br(104),'Mörkt filter · djuprött på kicken',0,K,st([DJ,DRED,.6],[RN,DRED,.4]));
- cue(br(108),'Synten · solfjädern',.4,K,st([DJ,DRED,.65],[RN,DRED,.45],[FAN,DRED,.4]));
- cue(br(112),'Synten växer · slingor och bågar',.4,K,st([DJ,DRED,.7],[RN,DRED,.5],[FAN,DRED,.5],[SL,DRED,.35],[BG,DRED,.35]),E('vag','tube',.5));
- cue(br(116),'Filtret öppnas · rött',1,K,st([DJ,RED,.9],[RN,RED,.7],[FAN,RED,.55],[SL,RED,.5],[BG,RED,.45]),E('vag','tube',1));
- cue(br(118),'Riser',2*bar,E('puls','tube',2),st([TU,WHITE,.6]));
-
- /* STEGRINGEN */
- cue(br(120),'Stegringen · isblått',0,K,st([DJ,ICE,.45],[RN,ICE,.3]));
- cue(br(128),'Stegringen · solfjädern',bar,K,st([DJ,ICE,.5],[RN,ICE,.35],[FAN,ICE,.35]),E('vag','tube',1));
- cue(br(132),'Hi-hats · slingorna gnistrar',0,E('gnist','tube',1),st([DJ,WHITE,.55],[RN,ICE,.35],[FAN,ICE,.4],[SL,WHITE,.4]),K);
- cue(br(136),'Basen sjunker · bågar och kuber',bar,E('puls','tube',2),st([DJ,WHITE,.6],[FAN,ICE,.45],[SL,WHITE,.4],[BG,WHITE,.5],[CU,ICE,.4]),K);
- cue(br(140),'Synten lyfter · allt vitt',0,E('kick','alla',2),st([TU,WHITE,.7],[CU,WHITE,.6]),E('vag','tube',2));
- cue(br(144),'Kicken försvinner',2*bar,E('puls','tube',4),st([TU,WHITE,.85],[CU,WHITE,.8]),E('strobe','cube',.5));
- cue(br(148),'Strobe',0,E('strobe','alla',1),ALLW);
- cue(br(150),'Strobe 2',0,E('strobe','alla',2),ALLW);
- cue(br(151),'Strobe max',0,E('strobe','alla',4),ALLW);
- cue(bt(607),'Andas in',0,NO,BLACK);
-
- /* DROP 2 */
- cue(br(152),'DROP 2 · vit smäll',0,E('strobe','alla',4),ALLW);
- cue(bt(609),'Djupblått + vitt på kicken',0,E('kick','alla',1),zz(WHITE,BLUE,.6),E('vag','tube',2));
- cue(br(156),'Synten · blå jakt + EXXET',0,E('chase','tube',2),st([TU,BLUE,1]),ORD);
- cue(br(160),'Vitt/blått växlar',0,E('alt','alla',1),zz(WHITE,BLUE,.7),K);
- cue(br(164),'Riffet · rött slår in',0,E('kick','alla',1),zz(WHITE,RED,.6),E('vag','tube',2));
- cue(br(168),'Slagverket växer · EXXET',0,E('kick','alla',2),zz(WHITE,BLUE,.8),ORD);
- cue(br(172),'Isblått gnistregn',0,E('gnist','alla',2),st([TU,ICE,1],[CU,WHITE,.6]),K);
- cue(br(176),'Rött',0,E('kick','alla',2),st([TU,RED,1],[CU,WHITE,1]),E('chase','tube',4));
- cue(br(180),'Vit dubbelvåg',0,E('vag','tube',4),st([TU,WHITE,1],[CU,WHITE,.8]),E('kick','cube',1));
- cue(br(183),'Fill',0,E('strobe','alla',2),ALLW);
-
- /* AVBROTT */
- cue(br(184),'Avbrott · röd puls på kicken',0,K,st([DJ,RED,.8],[RN,RED,.5]),ORD);
- cue(br(188),'Bygger · kuberna',0,E('kick','tube',2),st([TU,RED,.7],[CU,WHITE,.8]),E('kick','cube',1));
- cue(br(190),'Kuberna blixtrar',0,E('strobe','cube',2),st([TU,RED,.8],[CU,WHITE,1]));
- cue(br(191),'Strobe max',0,E('strobe','alla',4),ALLW);
- cue(bt(767),'Andas in',0,NO,BLACK);
-
- /* DROP 3 – synt-stöt var fjärde takt */
- cue(br(192),'DROP 3 · allt vitt',0,E('strobe','alla',4),ALLW);
- cue(bt(769),'Rött/vitt på kicken',0,E('kick','alla',1),zz(RED,WHITE,1),E('vag','tube',2));
- cue(br(200),'Blått/vitt växlar + EXXET',0,E('alt','alla',1),zz(WHITE,BLUE,1),ORD);
- cue(br(208),'Toppen · vit våg',0,E('vag','tube',4),st([TU,WHITE,1],[CU,WHITE,1]),E('kick','cube',1));
- cue(br(216),'Rött/blått',0,E('alt','tube',1),zz(RED,BLUE,1),E('kick','cube',1));
-
- /* NEDTRAPPNING OCH OUTRO – synten slutar takt 224 */
- cue(br(224),'Synten slutar · isblå våg',bar,E('vag','tube',1),st([DJ,WHITE,.8],[FAN,ICE,.6],[SL,ICE,.5],[CU,ICE,.4]),K);
- cue(br(232),'EXXET',bar,K,st([DJ,WHITE,.7],[FAN,ICE,.4],[RN,ICE,.4]),ORD);
- cue(br(241),'Outro · bara kicken',bar,K,st([DJ,WHITE,.45]),ORD);
- cue(br(248),'Outro tonar ner',2*bar,K,st([DJ,ICE,.25]));
- cue(br(255),'Sista takten · kuberna',0,E('chase','cube',.5),st([CU,ICE,.6]));
- cue(br(256),'Slut · EXXET',.8,ORD,BLACK);
- cue(491.2,'Slut',.6,NO,BLACK);
  return s}
 function demoTechno2(){
  /* Ny technoshow (7 dec), byggd med det jag läste mig till (Desktop/Exxet/LJUSDESIGN-KUNSKAP.md):
