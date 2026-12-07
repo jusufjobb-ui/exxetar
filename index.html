@@ -18,7 +18,7 @@ h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:now
 h1 span{color:var(--mu);font-weight:400}
 #st{font-size:13px;color:var(--mu)}
 .views{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-.shows{display:flex;gap:4px;flex-wrap:wrap}
+.shows{display:flex;gap:4px;flex-wrap:wrap}.shows .del{margin-left:7px;opacity:.45;padding:0 2px}.shows .del:hover{opacity:1}#nyshow{border-style:dashed}#nyshow:disabled{opacity:.5}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:0 12px;min-height:38px;cursor:pointer;white-space:nowrap}
 button:hover{border-color:#3d3d50}
@@ -74,7 +74,7 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--ln);vertical
 .note{font-size:13px;color:var(--mu);margin:0}
 @media(max-width:820px){body{height:auto;overflow:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 58vh auto auto;grid-template-areas:"top" "view" "tl" "side"}aside{border-left:0;border-top:1px solid var(--ln);overflow:visible}.views{margin-left:0}.tabs{position:static}}
 </style></head><body>
-<header><h1>Glasannexet <span>· Exxet ljusshow</span></h1><div class="shows" role="group" aria-label="Show"><button data-show="shm">SHM · MSG 2011</button><button data-show="techno">Techno · förra</button><button data-show="techno2">Techno · ny</button></div><div class="shows" role="group" aria-label="Kubtyp"><button data-kub="kub" title="Färdiga LED-kuber (budgivningen)">LED-kub</button><button data-kub="trad" title="Kubram med LED-neon längs kanterna och en neonbokstav inuti">Trådkub</button><button data-kub="akryl" title="Egenbyggd opal akrylkub med LED-slinga och 8×8-pixelpanel">Akrylkub</button></div><span id="st">Startar…</span>
+<header><h1>Glasannexet <span>· Exxet ljusshow</span></h1><div class="shows" role="group" aria-label="Show"><button data-show="shm">SHM · MSG 2011</button><button data-show="techno">Techno · förra</button><button data-show="techno2">Techno · ny</button><span id="egna" style="display:contents"></span><button id="nyshow" type="button" title="Välj en låt: den analyseras (tempo, takt, delar) och en ny ljusshow byggs i samma rigg">+ Ny show från låt</button><input id="nyfil" type="file" accept="audio/*" hidden aria-label="Välj låt till ny show"></div><div class="shows" role="group" aria-label="Kubtyp"><button data-kub="kub" title="Färdiga LED-kuber (budgivningen)">LED-kub</button><button data-kub="trad" title="Kubram med LED-neon längs kanterna och en neonbokstav inuti">Trådkub</button><button data-kub="akryl" title="Egenbyggd opal akrylkub med LED-slinga och 8×8-pixelpanel">Akrylkub</button></div><span id="st">Startar…</span>
 <div class="views"><button data-view="publik" class="on">Längst bak</button><button data-view="scen">Från scenen</button><button data-view="ovan">Ovanifrån</button><button data-view="fri">Fri vy</button></div></header>
 <div id="view"><div id="msg">Laddar 3D-rummet…</div><button id="xr" hidden>Öppna i VR</button></div>
 <div id="tlw"><div class="bar">
@@ -118,8 +118,11 @@ const SPD=[[.25,'¼'],[.5,'½'],[1,'1×'],[2,'2×'],[4,'4×']];
 const SW=['#ffffff','#ffd9a8','#ff3b30','#ff8a00','#ffe600','#2bff6a','#00e5ff','#3a7bff','#7a3bff','#ff4fa0'];
 const LS='exxet-glasannexet-v1';
 /* every tab is its own show: own rig copy, song, cues, saved in its own document */
-const SHOWS={shm:{doc:'shows/glasannexet',ls:LS,rv:11},techno:{doc:'shows/glasannexet-techno',ls:LS+'-techno',rv:4},techno2:{doc:'shows/glasannexet-techno2',ls:LS+'-techno2',rv:2}};
-let SHOW='shm';try{const k=localStorage.getItem('exxet-vald-show');if(k==='techno'||k==='techno2')SHOW=k}catch(e){}
+const SHOWS={shm:{doc:'shows/glasannexet',ls:LS,rv:11},techno:{doc:'shows/glasannexet-techno',ls:LS+'-techno',rv:5},techno2:{doc:'shows/glasannexet-techno2',ls:LS+'-techno2',rv:3}};
+let EGNA=[];try{EGNA=JSON.parse(localStorage.getItem('exxet-egna')||'[]').filter(e=>e&&/^u[a-z0-9]{4,14}$/.test(e.k)).slice(0,40)}catch(e){EGNA=[]}
+function regEgna(){for(const k of Object.keys(SHOWS))if(SHOWS[k].egen&&!EGNA.some(e=>e.k===k))delete SHOWS[k];for(const e of EGNA)SHOWS[e.k]={doc:'shows/glasannexet-'+e.k,ls:LS+'-'+e.k,rv:1,egen:true,namn:e.n,fil:e.f}}
+regEgna();
+let SHOW='shm';try{const k=localStorage.getItem('exxet-vald-show');if(SHOWS[k])SHOW=k}catch(e){}
 let KUBSTIL='kub';try{const k=localStorage.getItem('exxet-kubstil');if(k==='trad'||k==='akryl')KUBSTIL=k}catch(e){}
 const LSK=()=>SHOWS[SHOW].ls;
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -146,7 +149,9 @@ function clean(o){
   for(const k of Object.keys(s)){if(!ids.has(k))continue;const v=s[k]||{};states[k]={pan:num(v.pan,0,-360,360),tilt:num(v.tilt,0,-180,180),color:hex(v.color,'#ffffff'),int:num(v.int,0,0,1),angle:num(v.angle,20,.5,120),pat:Math.round(num(v.pat,0,0,4))}}
   return{id:String(c.id||'').replace(/[^\w-]/g,'').slice(0,24)||uid(),t:num(c.t,0,0,1800),name:String(c.name||'Cue').slice(0,60),fade:num(c.fade,2,0,60),eff:effC(e),eff2:effC(c.eff2),states}}).sort((a,b)=>a.t-b.t);
  return b}
-function demo(){return SHOW==='techno2'?demoTechno2():SHOW==='techno'?demoTechno():demoShm()}
+function demo(){return SHOWS[SHOW]&&SHOWS[SHOW].egen?demoEgen():SHOW==='techno2'?demoTechno2():SHOW==='techno'?demoTechno():demoShm()}
+function demoEgen(){const s=demoShm();s.cues=[];s.song=SHOWS[SHOW].fil||'';s.bpm=128;s.beat0=0;s.dur=240;
+ s.cues.push({id:uid(),t:0,name:'Mörker',fade:0,eff:{type:'none',target:'alla',speed:1},eff2:{type:'none',target:'alla',speed:1},states:{}});return s}
 function demoShm(){
  const s=blank(),R=s.room,{L,W,H}=R;s.dur=60;
  let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
@@ -294,7 +299,8 @@ function demoTechno(){
     avbrott 351 s · DROP 3 366,3 s (handklapp på 2 och 4, topp 397–412 s) · nedtrappning 412 s · outro 444 s · slut 488 s.
     Ljuset trappas upp i fem nivåer: vitt/isblått → rött → djuprött filter → blått/vitt/rött → allt. */
  s.bpm=126;s.dur=492;s.song='x-pollination.mp3';
- const B=60/126,O=.63,bt=k=>Math.round((O+k*B)*1000)/1000,br=k=>bt(4*k);
+ /* takt 1 = första kicken 0,149 s (uppmätt igen 7 dec med analysen i sidan: droppen kommer 122,05 s; 0,63 s var ett slag för sent) */
+ const B=60/126,O=.149,bt=k=>Math.round((O+k*B)*1000)/1000,br=k=>bt(4*k);
  const x0=-L/2+R.stageD,zone=f=>Math.max(0,Math.min(3,Math.floor((f.x-x0)/(L-R.stageD)*4)));
  const snap=fn=>{const o={};for(const f of s.fixtures){if(f.type==='truss')continue;const v={pan:f.pan,tilt:f.tilt,color:f.color,int:0,angle:f.angle,pat:f.pat};fn(f,v);o[f.id]=v}return o};
  const cue=(t,name,fade,eff,fn,eff2)=>s.cues.push({id:uid(),t,name,fade,eff:Object.assign({type:'none',target:'alla',speed:1},eff),eff2:Object.assign({type:'none',target:'alla',speed:1},eff2),states:snap(fn)});
@@ -418,8 +424,9 @@ function demoTechno2(){
     Takterna är uppmätta (entre.py): ny synt 16, basen ur 28–31, groove 32, synten växer 36, uppbyggnad 48, DROP 64, riff 80–95,
     tystnad 96, filter 104 (synt 108/112/116), stegring 120, DROP 2 152, avbrott 184, DROP 3 192 (synt-stöt var 4:e takt 196–220), synten slutar 224, outro 241. */
  const s=demoShm(),R=s.room,{L}=R;s.cues=[];
- s.bpm=126;s.dur=492;s.song='x-pollination.mp3';s.beat0=.63;
- const B=60/126,O=.63,bt=k=>Math.round((O+k*B)*1000)/1000,br=k=>bt(4*k),bar=4*B;
+ s.bpm=126;s.dur=492;s.song='x-pollination.mp3';s.beat0=.149;
+ /* takt 1 = första kicken 0,149 s (0,63 s var ett slag för sent – droppen kommer 122,05 s) */
+ const B=60/126,O=.149,bt=k=>Math.round((O+k*B)*1000)/1000,br=k=>bt(4*k),bar=4*B;
  const x0=-L/2+R.stageD,zone=f=>Math.max(0,Math.min(3,Math.floor((f.x-x0)/(L-R.stageD)*4)));
  const snap=fn=>{const o={};for(const f of s.fixtures){if(f.type==='truss')continue;const v={pan:f.pan,tilt:f.tilt,color:f.color,int:0,angle:f.angle,pat:f.pat};fn(f,v);o[f.id]=v}return o};
  const cue=(t,name,fade,eff,fn,eff2)=>s.cues.push({id:uid(),t,name,fade,eff:Object.assign({type:'none',target:'alla',speed:1},eff),eff2:Object.assign({type:'none',target:'alla',speed:1},eff2),states:snap(fn)});
@@ -535,6 +542,146 @@ function demoTechno2(){
  cue(491.2,'Slut',.6,NO,BLACK);
  s.cues.sort((a,b)=>a.t-b.t);
  return s}
+/* ---------- Egna shower: ladda en låt → analys i webbläsaren → ny ljusshow ----------
+   Analysen: låten delas i fyra band (kick/sub, bas, mellanregister, diskant). Tempot hittas med autokorrelation på anslagen
+   och finjusteras med en kam över hela låten (0,01 BPM, 5 ms fas). Takt 1 = där energin byter mest mellan takterna.
+   Delarna hittas där låtens innehåll byter (kicken in/ut, energi, bas, diskant), helst på 4/8-taktsgränser.
+   Showen byggs med samma regler som «Techno · ny» (LJUSDESIGN-KUNSKAP.md): temperatur per del, cues på fraserna,
+   mörker + en vit blixt före varje drop, drop 1 rött, nästa kallt, bågarna fullt och klappen i kuberna sparas till sista droppet. */
+const vila=()=>new Promise(r=>setTimeout(r,0));
+async function analyseraLat(blob,say){
+ say=say||(()=>{});
+ say('Läser låten…');await vila();
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;
+ try{buf=await ac.decodeAudioData(await blob.arrayBuffer())}finally{try{ac.close()}catch(e){}}
+ say('Delar upp låten i kick, bas, mellanregister och diskant…');await vila();
+ const sr=22050,hop=210,fps=sr/hop,n=Math.ceil(buf.duration*sr);
+ const oc=new OfflineAudioContext(4,n,sr),src=oc.createBufferSource(),mg=oc.createChannelMerger(4);src.buffer=buf;
+ const band=(type,f,q,i)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;src.connect(b);b.connect(mg,0,i)};
+ band('lowpass',110,0,0);band('bandpass',220,1.1,1);band('bandpass',1800,.6,2);band('highpass',7000,0,3);
+ mg.connect(oc.destination);src.start();
+ const rb=await oc.startRendering();
+ say('Letar tempo och takt…');await vila();
+ const F=Math.floor(n/hop)-2,env=[],on=[];
+ for(let c=0;c<4;c++){const d=rb.getChannelData(c),e=new Float32Array(F);
+  for(let i=1;i<F;i++){let s=0;const a=(i-1)*hop+hop/2|0;for(let j=0;j<2*hop;j++){const v=d[a+j]||0;s+=v*v}e[i]=Math.log1p(Math.sqrt(s/(2*hop))*60)}
+  const o=new Float32Array(F);for(let i=2;i<F;i++){const x=e[i]-e[i-2];o[i]=x>0?x:0}env.push(e);on.push(o)}
+ const nov=new Float32Array(F),w=[1,.6,.4,.4];for(let i=0;i<F;i++)nov[i]=w[0]*on[0][i]+w[1]*on[1][i]+w[2]*on[2][i]+w[3]*on[3][i];
+ let mean=0;for(let i=0;i<F;i++)mean+=nov[i];mean/=F;const z=new Float32Array(F);for(let i=0;i<F;i++)z[i]=nov[i]-mean;
+ const acf=L=>{const l0=Math.floor(L),fr=L-l0;let s=0;for(let i=0;i+l0+1<F;i++)s+=z[i]*(z[i+l0]*(1-fr)+z[i+l0+1]*fr);return s};
+ let bb=120,bv=-Infinity;
+ for(let bpm=70;bpm<=180;bpm+=.5){const L=fps*60/bpm,v=(acf(L)+acf(2*L)/2+acf(4*L)/4)*Math.exp(-.5*(Math.log2(bpm/124)/.55)**2);if(v>bv){bv=v;bb=bpm}}
+ await vila();
+ const nb=120,comb=bpm=>{const P=60/bpm,h=new Float32Array(nb);for(let i=0;i<F;i++){const v=nov[i];if(v<=0)continue;const ph=(i/fps/P)%1;h[Math.floor(ph*nb)]+=v}
+  let bi=0,best=-1;for(let k=0;k<nb;k++){const v=h[k]+.6*(h[(k+1)%nb]+h[(k+nb-1)%nb]);if(v>best){best=v;bi=k}}return{v:best,ph:(bi+.5)/nb*P}};
+ let fb=bb,fc=comb(bb);for(let b=bb-1.5;b<=bb+1.5;b+=.01){const c=comb(b);if(c.v>fc.v){fc=c;fb=b}}
+ const ri=Math.round(fb);if(Math.abs(fb-ri)<.35){const c=comb(ri);if(c.v>=fc.v*.97){fb=ri;fc=c}}
+ const P=60/fb,OFS=0; // anslagen mäts en bråkdel efter själva slaget
+ let b0=fc.ph-OFS;if(b0<0)b0+=P;
+ const nBeat=Math.floor((buf.duration-b0)/P),be=[];
+ for(let k=0;k<nBeat;k++){const a=Math.floor((b0+k*P)*fps),e2=Math.min(F,Math.floor((b0+(k+1)*P)*fps));let s=0;for(let i=a;i<e2;i++)s+=env[0][i]+env[1][i]+env[2][i]+env[3][i];be.push(s/Math.max(1,e2-a))}
+ /* takt 1: delarna byter (kicken in/ut, nya ljud) exakt på takt 1, så den fasen har de största hoppen slag för slag */
+ let bd=0,bs=-1;for(let d=0;d<4;d++){let s=0;for(let k=d+4;k<nBeat;k+=4){const x=be[k]-be[k-1];s+=x*x}if(s>bs){bs=s;bd=d}}
+ const beat0=b0+bd*P,bar=4*P,nbar=Math.floor((buf.duration-beat0)/bar);
+ say('Delar in låten i delar…');await vila();
+ const pk=(c,a,b)=>{let m=0;for(let i=Math.max(0,Math.floor(a*fps)),e2=Math.min(F,Math.ceil(b*fps));i<e2;i++)if(on[c][i]>m)m=on[c][i];return m};
+ const bars=[];
+ for(let b=0;b<nbar;b++){const t0=beat0+b*bar,a=Math.floor(t0*fps),e2=Math.min(F,Math.floor((t0+bar)*fps)),fe=[0,0,0,0];
+  for(let c=0;c<4;c++){let s=0;for(let i=a;i<e2;i++)s+=env[c][i];fe[c]=s/Math.max(1,e2-a)}
+  let kon=0,koff=0;for(let j=0;j<4;j++){const tb=t0+j*P;kon+=pk(0,tb-.03,tb+.045);koff+=(pk(0,tb+P/2-.03,tb+P/2+.045)+pk(0,tb+P/4-.03,tb+P/4+.045))/2}
+  bars.push({low:fe[0],lm:fe[1],mid:fe[2],hi:fe[3],en:fe[0]+fe[1]+fe[2]+fe[3],kick:(kon-koff)/4})}
+ const qn=(v,p)=>{const a=[...v].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.floor(p*(a.length-1))))]};
+ for(const k of['en','low','lm','mid','hi','kick']){const v=bars.map(x=>x[k]),lo=k==='kick'?0:qn(v,.08),hi=qn(v,.95);bars.forEach(x=>x['n'+k]=Math.max(0,Math.min(1,(x[k]-lo)/((hi-lo)||1))))}
+ bars.forEach(x=>x.k=x.nkick>.35&&x.nlow>.2?1:0);
+ const fv=x=>[x.nen,x.k*1.5,x.nlow,x.nhi*.7,x.nmid*.7],avg=(a,b)=>{const m=[0,0,0,0,0];for(let i=a;i<b;i++){const f=fv(bars[i]);for(let j=0;j<5;j++)m[j]+=f[j]/(b-a)}return m};
+ const nv=new Array(nbar).fill(0);
+ for(let b=2;b<nbar-1;b++){const m1=avg(Math.max(0,b-4),b),m2=avg(b,Math.min(nbar,b+4));let d=0;for(let j=0;j<5;j++)d+=(m1[j]-m2[j])**2;nv[b]=Math.sqrt(d)*(b%8===0?1.15:b%4===0?1:b%2===0?.6:.35)}
+ const cand=nv.map((v,b)=>[v,b]).filter(([v])=>v>.3).sort((p,q)=>q[0]-p[0]),cut=[];
+ for(const[v,b]of cand)if(cut.every(c=>Math.abs(c-b)>=(v>1.2?4:8))&&b>=4&&b<=nbar-4)cut.push(b);
+ const edges=[0,...cut.sort((a,b)=>a-b),nbar];
+ const stat=(a,b)=>{let E=0,K=0,H=0;for(let i=a;i<b;i++){E+=bars[i].nen;K+=bars[i].k;H+=bars[i].nhi}const l=Math.max(1,b-a);return{a,b,E:E/l,K:K/l,H:H/l}};
+ let secs=[];for(let i=0;i+1<edges.length;i++)if(edges[i+1]>edges[i])secs.push(stat(edges[i],edges[i+1]));
+ /* tyst del före en del med kick = uppbyggnad (de sista 8 takterna om delen är lång) */
+ const out=[];secs.forEach((x,i)=>{const nx=secs[i+1];if(x.K<.35&&nx&&nx.K>=.5&&i>0){const len=x.b-x.a;if(len>12){out.push(stat(x.a,x.b-8));const y=stat(x.b-8,x.b);y.typ='bygg';out.push(y)}else{x.typ='bygg';out.push(x)}}else out.push(x)});
+ secs=out;const kick=secs.filter(x=>x.K>=.5).map(x=>x.E),eHi=kick.length?qn(kick,.6):1,last=secs.length-1;
+ secs.forEach((x,i)=>{if(x.typ)return;const pv=secs[i-1];
+  if(x.K<.35)x.typ=i===0?'intro':i===last?'outro':x.E>.45?'avbrott':'lugn';
+  else{const jump=pv?x.E-pv.E:0;
+   if(pv&&(pv.K<.35||jump>.25)&&x.E>=eHi-.05)x.typ='drop';
+   else if(i===last&&x.E<.5)x.typ='outro';
+   else x.typ=x.E>=.62?'t4':x.E>=.4?'t3':'t2'}});
+ if(!secs.some(x=>x.typ==='drop')){let m=null;for(const x of secs)if(x.K>=.5&&(!m||x.E>m.E))m=x;if(m&&m.E>=.55)m.typ='drop'}
+  return{bpm:fb,beat0,dur:buf.duration,nbar,secs:secs.map(x=>({a:x.a,b:x.b,typ:x.typ,E:Math.round(x.E*100)/100,K:Math.round(x.K*100)/100}))}}
+
+function lagShow(A,fil){
+ const s=demoShm(),R=s.room,{L}=R;s.cues=[];
+ s.bpm=Math.round(A.bpm*1000)/1000;s.beat0=Math.round(A.beat0*1000)/1000;s.dur=Math.ceil(A.dur);s.song=fil;
+ const P=60/A.bpm,bar=4*P,r3=v=>Math.round(v*1000)/1000,br=k=>r3(A.beat0+k*bar);
+ const x0=-L/2+R.stageD,zone=f=>Math.max(0,Math.min(3,Math.floor((f.x-x0)/(L-R.stageD)*4)));
+ const snap=fn=>{const o={};for(const f of s.fixtures){if(f.type==='truss')continue;const v={pan:f.pan,tilt:f.tilt,color:f.color,int:0,angle:f.angle,pat:f.pat};fn(f,v);o[f.id]=v}return o};
+ const cue=(t,name,fade,eff,fn,eff2)=>s.cues.push({id:uid(),t:Math.max(0,r3(t)),name,fade,eff:Object.assign({type:'none',target:'alla',speed:1},eff),eff2:Object.assign({type:'none',target:'alla',speed:1},eff2),states:snap(fn)});
+ const E=(type,target,speed)=>({type,target,speed}),ORD=E('ord','cube',1),NO={};
+ const T_=f=>f.type==='tube',DJ=f=>f.name.startsWith('Bakom DJ'),FAN=f=>f.name.startsWith('Från DJ'),SL=f=>f.name.startsWith('Slinga'),
+  BG=f=>f.name.startsWith('Båge'),RN=f=>f.name.startsWith('Rakt ner'),TU=T_,CU=f=>f.type==='cube',ALL=()=>true;
+ const st=(...p)=>(f,v)=>{for(const[sel,col,i]of p)if(sel(f)){v.int=i;v.color=col;v.pat=0}};
+ const WHITE='#ffffff',ICE='#a8d8ff',RED='#ff1020',DRED='#a0000a';
+ const zz=(a,b,ci)=>(f,v)=>{v.pat=0;if(T_(f)&&!BG(f)){v.int=ci;v.color=zone(f)%2?a:b}};
+ const ALLW=st([ALL,WHITE,1]),BLACK=()=>{};
+ const SOFT=E('kickm','tube',1),K=E('kick','tube',1),KA=E('kick','alla',1),SLOW=E('puls','tube',.25);
+ const S=A.secs,nD=S.filter(x=>x.typ==='drop').length;let dI=0,lI=0,aI=0;
+ cue(0,'Mörker',0,NO,BLACK);
+ S.forEach((x,i)=>{const nx=S[i+1],len=x.b-x.a,ph=[];for(let b=x.a;b<x.b;b+=8)ph.push(b);const at=(b,...a)=>cue(br(b),...a);
+  if(x.typ==='intro'||x.typ==='lugn'||(x.typ==='outro'&&x.K<.35)){
+   const c=lI++%2?DRED:ICE,nm=x.typ==='intro'?'Intro':x.typ==='outro'?'Outro':'Lugnt';
+   ph.forEach((b,v)=>{const ex=v%3===1?[[FAN,c,.25]]:v%3===2?[[SL,WHITE,.2]]:[];
+    at(b,'T1 · '+nm+(v?'':' · DJ-väggen andas'),v?bar:2*bar,SLOW,st([DJ,WHITE,.3],[RN,c,.15],...ex),v===1?ORD:NO)})}
+  else if(x.typ==='avbrott'){const c=aI++%2?DRED:ICE;
+   ph.forEach((b,v)=>{const ex=v%3===1?[[BG,c,.25]]:v%3===2?[[CU,c,.3]]:[];
+    at(b,'T2 · avbrott'+(v?'':' · melodin i solfjädern'),v?bar:bar/2,E('vag','tube',.5),st([FAN,c,.45],[DJ,c,.3],[SL,WHITE,.2],...ex),v===1?ORD:E('puls','tube',.5))})}
+  else if(x.typ==='bygg'){
+   const lv=[[E('puls','tube',.5),st([DJ,ICE,.45],[FAN,ICE,.45],[RN,ICE,.25],[SL,ICE,.25])],[E('puls','tube',1),st([DJ,ICE,.55],[FAN,ICE,.55],[RN,ICE,.3],[SL,ICE,.35],[BG,ICE,.25])],
+    [E('puls','tube',2),st([DJ,WHITE,.65],[FAN,WHITE,.65],[RN,WHITE,.4],[SL,ICE,.45],[BG,ICE,.35],[CU,WHITE,.3])],[E('puls','tube',4),st([TU,WHITE,.8],[BG,WHITE,.45],[CU,WHITE,.5])]];
+   let pb=-1;for(let q=0;q<4;q++){const b=x.a+Math.floor(len*q/4);if(b===pb||(q&&b>=x.b-1))continue;pb=b;at(b,'Uppbyggnad '+(q+1)+'/4'+(q===3?' · kuberna blixtrar':''),q?bar:2*bar,lv[q][0],lv[q][1],q===3?E('strobe','cube',1):NO)}
+   if(len>=2)at(x.b-1,'Strobe',0,E('strobe','alla',2),st([ALL,WHITE,1],[BG,WHITE,.5]))}
+  else if(x.typ==='t2'){
+   ph.forEach((b,v)=>{const ex=v%3===1?[[FAN,DRED,.35]]:v%3===2?[[FAN,DRED,.4],[SL,DRED,.3]]:[];
+    at(b,'T2 · mörkt, kicken andas',v?.5:bar,SOFT,st([DJ,DRED,.55],[RN,DRED,.3],...ex),v%3===2?E('vag','tube',.5):NO)})}
+  else if(x.typ==='t3'){
+   ph.forEach((b,v)=>{const m=v%4,base=[[DJ,WHITE,.8],[RN,WHITE,.8],[FAN,ICE,m?.6:.4],[CU,ICE,.2]];
+    if(m===0)at(b,'T3 · groove, kicken slår',0,K,st(...base));
+    else if(m===1)at(b,'Synten lyfter · solfjädern',2*bar,K,st(...base),E('vag','tube',.5));
+    else if(m===2)at(b,'EXXET',0,K,st(...base),ORD);
+    else at(b,'Hi-hats · slingorna',0,K,st(...base,[SL,ICE,.35]),E('gnist','tube',1))})}
+  else if(x.typ==='t4'){
+   ph.forEach((b,v)=>{const m=v%4;
+    if(m===0)at(b,'T4 · hela rummet',0,KA,st([TU,WHITE,.7],[BG,WHITE,.4],[CU,WHITE,.5]),E('vag','tube',2));
+    else if(m===1)at(b,'Isblå jakt + EXXET',0,E('chase','tube',2),st([DJ,ICE,1],[FAN,ICE,1],[SL,ICE,1],[RN,ICE,1]),ORD);
+    else if(m===2)at(b,'Vitt/isblått växlar',0,E('alt','tube',1),zz(WHITE,ICE,.8),K);
+    else at(b,'Gnistregn',0,E('gnist','tube',2),st([DJ,WHITE,1],[RN,ICE,1],[SL,ICE,1],[FAN,ICE,.8],[CU,WHITE,.5]))})}
+  else if(x.typ==='drop'){const n=++dI,pal=n===nD?'allt':n%2?'rod':'is';
+   const V={rod:[['Rött på kicken',KA,zz(RED,RED,.9),E('vag','tube',2)],['Rött/vitt växlar + EXXET',E('alt','tube',1),zz(WHITE,RED,.8),ORD],
+     ['Röd jakt',E('chase','tube',4),st([DJ,RED,.9],[SL,RED,.9],[RN,RED,.9],[FAN,RED,.9]),K],['Rött, solfjädern vit',KA,(f,v)=>{zz(RED,RED,.9)(f,v);if(FAN(f)){v.int=1;v.color=WHITE}},E('vag','tube',2)]],
+    is:[['Isblått/vitt på kicken',KA,zz(WHITE,ICE,.85),E('vag','tube',2)],['Isblå jakt + EXXET',E('chase','tube',2),st([DJ,ICE,1],[FAN,ICE,1],[SL,ICE,1],[RN,ICE,1]),ORD],
+     ['Vitt/isblått växlar',E('alt','tube',1),zz(WHITE,ICE,.85),K],['Gnistregn',E('gnist','tube',2),st([DJ,WHITE,1],[RN,ICE,1],[SL,ICE,1],[FAN,ICE,.8],[CU,WHITE,.5]),ORD]],
+    allt:[['Rött/vitt, bågarna fullt, klappen i kuberna',KA,(f,v)=>{zz(RED,WHITE,1)(f,v);if(BG(f)){v.int=1;v.color=RED}if(CU(f)){v.int=1;v.color=WHITE}},E('klapp','cube',1)],
+     ['Toppen · vit våg',E('vag','tube',4),st([TU,WHITE,1],[CU,WHITE,1]),E('klapp','cube',1)],
+     ['Rött/isblått, bågarna isblå',E('alt','tube',1),(f,v)=>{zz(RED,ICE,1)(f,v);if(BG(f)){v.int=1;v.color=ICE}if(CU(f)){v.int=1;v.color=WHITE}},E('klapp','cube',1)],
+     ['EXXET · allt',KA,(f,v)=>{zz(RED,WHITE,1)(f,v);if(BG(f)){v.int=1;v.color=RED}},ORD]]}[pal];
+   const bg=pal==='allt'?.4:.4;
+   at(x.a,'DROP '+n+' · en vit blixt',0,E('strobe','alla',4),st([ALL,WHITE,1],[BG,WHITE,pal==='allt'?1:bg]));
+   ph.forEach((b,v)=>{const[nm,e,fn,e2]=V[v%4];cue(v?br(b):br(b)+P,(v?'':'DROP '+n+' · ')+nm,0,e,fn,e2)})}
+  else if(x.typ==='outro'){
+   ph.forEach((b,v)=>{if(v===0)at(b,'T3 · outro',bar,K,st([DJ,WHITE,.75],[FAN,ICE,.5],[SL,ICE,.4],[RN,ICE,.35],[CU,ICE,.3]),E('vag','tube',.5));
+    else if(v===1)at(b,'T2 · outro, kicken andas',bar,SOFT,st([DJ,WHITE,.6],[RN,ICE,.3],[FAN,ICE,.3]),ORD);
+    else at(b,'T1 · outro tonar ner',2*bar,SLOW,st([DJ,WHITE,.35],[RN,ICE,.12]))})}
+  /* skiljetecken mellan delarna */
+  if(nx&&nx.typ==='drop')cue(br(x.b)-P,'Mörker (andas in)',0,NO,BLACK);
+  else if(nx&&len>=8&&['drop','t3','t4'].includes(x.typ)&&nx.typ!==x.typ)at(x.b-1,'Fill (turnaround)',0,E('chase','tube',4),st([SL,WHITE,.6],[DJ,WHITE,.5]))});
+ const end=S.length?br(S[S.length-1].b):s.dur;if(end<s.dur-1.5)cue(end,'Slut · EXXET',.8,ORD,BLACK);
+ cue(Math.max(0,s.dur-.6),'Slut',.6,NO,BLACK);
+ s.cues=s.cues.filter(c=>c.t<s.dur).sort((a,b)=>a.t-b.t);
+ return s}
+window.EXXET={analyseraLat,lagShow};
 let show;try{const j=localStorage.getItem(LSK());show=j?clean(JSON.parse(j)):demo()}catch(e){show=demo()}
 
 /* ---------- 3D ---------- */
@@ -815,7 +962,7 @@ function applyEff(vals,e,time){if(!e||e.type==='none')return vals;
    case'kickp':{/* bas-plucken: en sextondel efter kick 2 i varje takt (uppmätt i X-Pollination: 119 ms efter kick 2, 100–300 Hz).
       Raka slangar blinkar bara på plucken; allt annat slår på kicken (fart under 1 = mjuk kick). Tiden räknas från låtens första slag. */
      const bpb=show.bpm/60,bp=playing?(T-(show.beat0||0))*bpb:time*bpb;
-     if(f.name&&f.name.startsWith('Rakt ner')){const x=((bp-1.25)%4+4)%4;v.int*=.04+.96*Math.exp(-x*4.2)}
+     if(f.name&&f.name.startsWith('Rakt ner')){const x=((bp-2.25)%4+4)%4;/* plucken ligger 2¼ slag efter takt 1 (samma tid som uppmätt, nu räknat från rätt takt 1) */v.int*=.04+.96*Math.exp(-x*4.2)}
      else{const env=Math.exp(-(((bp%1)+1)%1)*4.5);v.int*=e.speed<1?.55+.45*env:.05+.95*env}break}
    case'kickm':v.int*=.55+.45*Math.exp(-((time*fq)%1)*4.5);break;
    case'klapp':{const b=Math.floor(time*fq);v.int*=b%2?.05+.95*Math.exp(-((time*fq)%1)*5):.04;break}
@@ -889,10 +1036,12 @@ async function useSong(file,name,mine){if(audio.src)URL.revokeObjectURL(audio.sr
  try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),buf=await ac.decodeAudioData(await file.arrayBuffer()),ch=buf.getChannelData(0),N=Math.min(8000,Math.ceil(buf.duration*25)),step=Math.max(1,Math.floor(ch.length/N));
   peaks=new Float32Array(N);for(let i=0;i<N;i++){let m=0;for(let j=i*step,e2=Math.min(ch.length,j+step);j<e2;j+=4){const a=Math.abs(ch[j]);if(a>m)m=a}peaks[i]=m}
   peakDur=buf.duration;if(buf.duration>show.dur)show.dur=Math.ceil(buf.duration);ac.close();}catch(err){}drawTL();if(mine)changed()}
-$('#song').addEventListener('change',e=>{const file=e.target.files[0];if(file)useSong(file,file.name,true)});
+$('#song').addEventListener('change',e=>{const file=e.target.files[0];if(file){useSong(file,file.name,true);if(SHOWS[SHOW]&&SHOWS[SHOW].egen&&window.IDB)IDB.put(SHOW,file).catch(()=>{})}});
 /* the show's own song ships with the page, so Play has music on every device */
 const SONG='shm-msg-intro.mp3';
-function builtinSong(){if(audio.src||builtinSong.tried===(show.song||SONG))return;const nm=show.song||SONG;builtinSong.tried=nm;fetch('musik/'+encodeURIComponent(nm)).then(r=>r.ok?r.blob():null).then(b=>{if(b&&!audio.src)useSong(b,nm,false)}).catch(()=>{})}
+function builtinSong(){if(audio.src||builtinSong.tried===(show.song||SONG))return;const nm=show.song||SONG,k=SHOW;builtinSong.tried=nm;
+ const web=()=>fetch('musik/'+encodeURIComponent(nm)).then(r=>r.ok?r.blob():null).then(b=>{if(b&&!audio.src&&SHOW===k)useSong(b,nm,false)}).catch(()=>{});
+ if(SHOWS[k]&&SHOWS[k].egen&&window.IDB)IDB.get(k).then(b=>{if(b&&!audio.src&&SHOW===k)useSong(b,nm,false);else web()}).catch(web);else web()}
 
 /* ---------- panel ---------- */
 const pn=$('#pn');
@@ -1039,7 +1188,7 @@ let DB=null,unsub=null;
 (async()=>{let db=null;try{db=window.claude&&claude.use?await claude.use('db'):null}catch(e){}
  try{dls=window.claude&&claude.use?await claude.use('downloads'):null}catch(e){}
  if(!db){st('Sparas i den här webbläsaren');return}
- DB=db;connect()})();
+ DB=db;connect();egnaSync()})();
 function connect(){if(!DB)return;if(typeof unsub==='function'){try{unsub()}catch(e){}}unsub=null;
  const my=ref=DB.doc(SHOWS[SHOW].doc);lastJ='';let first=true;const tm=setTimeout(()=>st('Når inte servern än, visar senaste kopian'),10000);
  unsub=ref.onSnapshot(s=>{if(ref!==my)return;if(!s.metadata.fromCache)clearTimeout(tm);if(s.metadata.hasPendingWrites)return;
@@ -1088,6 +1237,37 @@ R3.setAnimationLoop(now=>{now=now||performance.now();const dt=Math.min(.1,(now-l
  if(tw){let u=RM?1:Math.min(1,(now-tw.s)/700);u=u<.5?2*u*u:1-(-2*u+2)**2/2;cam.position.lerpVectors(tw.p0,tw.p1,u);orbit.target.lerpVectors(tw.t0,tw.t1,u);if(u>=1)tw=null}
  orbit.update();if(comp&&!R3.xr.isPresenting)comp.render();else R3.render(scene,cam)});
 
+/* ---------- «+ Ny show från låt»: egna flikar, låten sparas i webbläsaren (IndexedDB), listan delas via servern ---------- */
+const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('exxet-latar',1);r.onupgradeneeded=()=>r.result.createObjectStore('l');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('l',m),q=fn(t.objectStore('l'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+ return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+let egnaRef=null;
+function sparaEgna(){try{localStorage.setItem('exxet-egna',JSON.stringify(EGNA))}catch(e){}if(egnaRef)egnaRef.set({list:EGNA,at:Date.now()}).catch(()=>{})}
+function renderEgna(){$('#egna').innerHTML=EGNA.map(e=>`<button data-show="${e.k}" title="${esc(e.f||e.n)}">♪ ${esc(e.n)}<span class="del" data-del="${e.k}" title="Ta bort showen">×</span></button>`).join('');showTabs()}
+$('#egna').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(!d)return;e.stopPropagation();const k=d.dataset.del,x=EGNA.find(q=>q.k===k);if(!x)return;
+ if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent=' ta bort?';setTimeout(renderEgna,3000);return}
+ if(SHOW===k)await switchShow('shm');EGNA=EGNA.filter(q=>q.k!==k);sparaEgna();regEgna();renderEgna();
+ try{localStorage.removeItem(LS+'-'+k)}catch(er){}IDB.del(k).catch(()=>{});flash('Showen «'+x.n+'» är borttagen')});
+$('#nyshow').onclick=()=>$('#nyfil').click();
+$('#nyfil').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(playing)setPlay(false);
+ const m=$('#msg'),say=t=>{clearTimeout(msgT);m.textContent=t};$('#nyshow').disabled=true;
+ try{const A=await analyseraLat(f,say);say('Bygger ljusshowen…');await vila();
+  const k='u'+Date.now().toString(36),namn=f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,28)||'Egen låt',fil=f.name.slice(0,120);
+  EGNA.push({k,n:namn,f:fil});regEgna();
+  const prev=SHOW;SHOW=k;let s;try{s=lagShow(A,fil)}finally{SHOW=prev}
+  try{localStorage.setItem(SHOWS[k].ls,pack(s))}catch(er){}
+  await IDB.put(k,f).catch(()=>{});sparaEgna();renderEgna();await switchShow(k);
+  const c={};for(const x of A.secs)c[x.typ]=(c[x.typ]||0)+1;
+  say(`Klar: ${Math.round(A.bpm*100)/100} BPM · ${A.nbar} takter · ${A.secs.length} delar · ${c.drop||0} drop · ${show.cues.length} cues. Tryck Spela.`);msgT=setTimeout(()=>m.textContent='',9000)}
+ catch(err){say('Kunde inte analysera låten ('+(err&&err.message||err)+')');msgT=setTimeout(()=>m.textContent='',8000)}
+ finally{$('#nyshow').disabled=false}});
+function egnaSync(){if(!DB)return;try{egnaRef=DB.doc('shows/egna');egnaRef.onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;
+ if(!s.exists){if(!s.metadata.fromCache&&EGNA.length)sparaEgna();return}
+ const l=s.data()&&s.data().list;if(!Array.isArray(l))return;EGNA=l.filter(e=>e&&/^u[a-z0-9]{4,14}$/.test(e.k)).slice(0,40).map(e=>({k:e.k,n:String(e.n||'Egen låt').slice(0,28),f:String(e.f||'').slice(0,120)}));
+ try{localStorage.setItem('exxet-egna',JSON.stringify(EGNA))}catch(e){}
+ if(SHOWS[SHOW]&&SHOWS[SHOW].egen&&!EGNA.some(e=>e.k===SHOW)){switchShow('shm').then(()=>{regEgna();renderEgna()});return}regEgna();renderEgna()},()=>{})}catch(e){}}
+renderEgna();
+window.IDB=IDB;
 buildRoom();buildFixtures();loadAt(0);renderPanel();drawTL();songLabel();setView('publik');showTabs();builtinSong();
 $('#msg').textContent='';st('Sparas i den här webbläsaren');
 }
